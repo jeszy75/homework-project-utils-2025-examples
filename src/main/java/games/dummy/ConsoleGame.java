@@ -1,5 +1,6 @@
 package games.dummy;
 
+import common.util.board.Position;
 import game.console.TwoPhaseMoveGame;
 
 import java.util.Scanner;
@@ -9,7 +10,7 @@ import java.util.Scanner;
  */
 public class ConsoleGame {
 
-    public static void main(String[] args) {
+    static void main() {
         var state = new DummyState();
         var game = new TwoPhaseMoveGame<>(state, ConsoleGame::parseMove);
         game.start();

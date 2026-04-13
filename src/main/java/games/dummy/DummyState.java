@@ -1,22 +1,38 @@
 package games.dummy;
 
+import common.util.board.Board;
+import common.util.board.Position;
 import game.TwoPhaseMoveState;
+
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Represents the states of a dummy two-player game that was created purely for
  * demonstration purposes. The game is played on a board with
- * {@value BOARD_SIZE} rows and columns, respectively. Each corner square of the
- * board contains a coin, all the other squares are empty. The players move in
+ * {@value BOARD_SIZE} rows and columns. Each corner square of the board
+ * contains a coin; all the other squares are empty. The players move in
  * alternating turns. On each turn, a coin must be moved to an 8-adjacent empty
- * square. The player who moves a coin to the square in the middle of the board
- * wins the game.
+ * square. The player who moves a coin to the middle square of the board wins
+ * the game.
  */
-public class DummyState implements TwoPhaseMoveState<Position> {
+public class DummyState implements TwoPhaseMoveState<Position, DummyState> {
 
     /**
      * The size of the game board.
      */
     public static final int BOARD_SIZE = 5;
+
+    // The set of all possible moves
+    private static final Set<TwoPhaseMove<Position>> MOVES = new HashSet<>();
+
+    static {
+        for (var position : Board.generatePositions(BOARD_SIZE, BOARD_SIZE)) {
+            for (var neighbour : Board.getCompassNeighbors(position, BOARD_SIZE, BOARD_SIZE)) {
+                MOVES.add(new TwoPhaseMove<>(position, neighbour));
+            }
+        }
+    }
 
     private final boolean[][] board;
 
@@ -30,6 +46,19 @@ public class DummyState implements TwoPhaseMoveState<Position> {
         board = new boolean[BOARD_SIZE][BOARD_SIZE];
         board[0][0] = board[0][BOARD_SIZE - 1] = board[BOARD_SIZE - 1][0] = board[BOARD_SIZE - 1][BOARD_SIZE - 1] = true;
         player = Player.PLAYER_1;
+    }
+
+    /**
+     * Creates a deep copy of the specified {@code DummyState} object.
+     *
+     * @param other the object to be copied
+     */
+    public DummyState(DummyState other) {
+        board = new boolean[BOARD_SIZE][];
+        for (var i = 0; i < BOARD_SIZE; i++) {
+            board[i] = other.board[i].clone();
+        }
+        player = other.player;
     }
 
     /**
@@ -81,7 +110,7 @@ public class DummyState implements TwoPhaseMoveState<Position> {
                 && !isEmpty(move.from())
                 && isOnBoard(move.to())
                 && isEmpty(move.to())
-                && isKingMove(move.from(), move.to());
+                && Board.isCompassNeighbor(move.from(), move.to());
     }
 
     /**
@@ -97,36 +126,37 @@ public class DummyState implements TwoPhaseMoveState<Position> {
         player = player.opponent();
     }
 
+    @Override
+    public Set<TwoPhaseMove<Position>> getLegalMoves() {
+        var moves = new HashSet<TwoPhaseMove<Position>>();
+        for (var move : MOVES) {
+            if (isLegalMove(move)) {
+                moves.add(move);
+            }
+        }
+        return moves;
+    }
+
     private boolean hasEmptyNeighbor(Position p) {
-        for (var i = p.row() - 1; i <= p.row() + 1; i++) {
-            for (var j = p.col() - 1; j <= p.col() + 1; j++) {
-                if (i == p.row() && j == p.col()) {
-                    continue;
-                }
-                if (isOnBoard(i, j) && !board[i][j]) {
-                    return true;
-                }
+        for (var neighbour : Board.getCompassNeighbors(p, BOARD_SIZE, BOARD_SIZE)) {
+            if (isEmpty(neighbour)) {
+                return true;
             }
         }
         return false;
     }
 
-    private boolean isOnBoard(Position p) {
-        return isOnBoard(p.row(), p.col());
-    }
-
-    private boolean isOnBoard(int row, int col) {
-        return 0 <= row && row < BOARD_SIZE && 0 <= col && col < BOARD_SIZE;
+    private static boolean isOnBoard(Position p) {
+        return Board.isOnBoard(p, BOARD_SIZE, BOARD_SIZE);
     }
 
     private boolean isEmpty(Position p) {
         return !board[p.row()][p.col()];
     }
 
-    private boolean isKingMove(Position from, Position to) {
-        var dx = Math.abs(from.row() - to.row());
-        var dy = Math.abs(from.col() - to.col());
-        return dx + dy == 1 || dx * dy == 1;
+    @Override
+    public DummyState copy() {
+        return new DummyState(this);
     }
 
     @Override
@@ -141,9 +171,9 @@ public class DummyState implements TwoPhaseMoveState<Position> {
         return sb.toString();
     }
 
-    public static void main(String[] args) {
+    static void main() {
         var state = new DummyState();
-        System.out.println(state.hasEmptyNeighbor(new Position(0, 0)));
+        System.out.println(state);
     }
 
 }

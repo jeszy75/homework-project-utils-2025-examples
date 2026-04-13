@@ -5,19 +5,20 @@ import puzzle.solver.BreadthFirstSearch;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * Represents the states of the three jugs problem, also known as a water pouring
- * puzzle. Consider three jugs, whose capacities are 3, 5, and 8 liters,
+ * Represents the states of the three jugs problem, also known as a water
+ * pouring puzzle. Consider three jugs with capacities 3, 5, and 8 liters,
  * respectively. Initially, the two smaller jugs are full of water, and the
- * largest jugs is empty. The puzzle's goal is to have 4-4 liters of water
- * in the larger two jugs. In a move, water can be poured from a non-empty jug
- * into another that is not fully loaded.
+ * largest jug is empty. The goal of the puzzle is to have 4 liters of water
+ * in each of the larger two jugs. In a move, water can be poured from a
+ * non-empty jug into another that is not fully loaded.
  *
  * @see <a href="https://en.wikipedia.org/wiki/Water_pouring_puzzle">Water pouring puzzle</a>
  */
-public class ThreeJugsState implements TwoPhaseMoveState<Integer> {
+public class ThreeJugsState implements TwoPhaseMoveState<Integer, ThreeJugsState> {
 
     // The set of all possible moves
     private static final Set<TwoPhaseMove<Integer>> MOVES = new HashSet<>();
@@ -33,12 +34,10 @@ public class ThreeJugsState implements TwoPhaseMoveState<Integer> {
         }
     }
 
-    /**
-     * The volumes of the jugs.
-     */
-    public static final int[] VOLUMES = {3, 5, 8};
+     // The volumes of the jugs.
+    private static final int[] VOLUMES = {3, 5, 8};
 
-    private int[] contents;
+    private final int[] contents;
 
     /**
      * Creates a {@code ThreeJugsState} instance representing the initial state
@@ -46,6 +45,15 @@ public class ThreeJugsState implements TwoPhaseMoveState<Integer> {
      */
     public ThreeJugsState() {
         contents = new int[] {3, 5, 0};
+    }
+
+    /**
+     * Creates a deep copy of the specified {@code ThreeJugsState} object.
+     *
+     * @param other the object to be copied
+     */
+    public ThreeJugsState(ThreeJugsState other) {
+        this.contents = other.contents.clone();
     }
 
     /**
@@ -64,7 +72,9 @@ public class ThreeJugsState implements TwoPhaseMoveState<Integer> {
      */
     @Override
     public boolean isLegalMove(TwoPhaseMove<Integer> move) {
-        return !move.from().equals(move.to())
+        return isLegalIndex(move.from())
+                && isLegalIndex(move.to())
+                && !Objects.equals(move.from(), move.to())
                 && contents[move.from()] > 0
                 && contents[move.to()] < VOLUMES[move.to()];
     }
@@ -96,6 +106,27 @@ public class ThreeJugsState implements TwoPhaseMoveState<Integer> {
         return moves;
     }
 
+    private static boolean isLegalIndex(int index) {
+        return 0 <= index && index < VOLUMES.length;
+    }
+
+    /**
+     * {@return whether is it possible to pour the source jug specified into any
+     * of the other jugs, i.e., whether the source jug is non-empty} The jugs
+     * are identified with the integers 0, 1, and 2, respectively.
+     *
+     * @param from the number of the source jug
+     */
+    @Override
+    public boolean isLegalToMoveFrom(Integer from) {
+        return isLegalIndex(from) && contents[from] > 0;
+    }
+
+    @Override
+    public ThreeJugsState copy() {
+        return new ThreeJugsState(this);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -110,30 +141,6 @@ public class ThreeJugsState implements TwoPhaseMoveState<Integer> {
     }
 
     @Override
-    public ThreeJugsState clone() {
-        ThreeJugsState copy;
-        try {
-            copy = (ThreeJugsState) super.clone();
-        } catch (CloneNotSupportedException e) {
-            throw new AssertionError();
-        }
-        this.contents = contents.clone();
-        return copy;
-    }
-
-    /**
-     * {@return whether is it possible to pour the source jug specified into any
-     * of the other jugs, i.e., whether the source jug is non-empty} The jugs
-     * are identified with the integers 0, 1, and 2, respectively.
-     *
-     * @param from the number of the source jug
-     */
-    @Override
-    public boolean isLegalToMoveFrom(Integer from) {
-        return contents[from] > 0;
-    }
-
-    @Override
     public String toString() {
         return String.format("[%d/%d] [%d/%d] [%d/%d]",
                 contents[0], VOLUMES[0],
@@ -141,8 +148,8 @@ public class ThreeJugsState implements TwoPhaseMoveState<Integer> {
                 contents[2], VOLUMES[2]);
     }
 
-    public static void main(String[] args) {
-        new BreadthFirstSearch<TwoPhaseMove<Integer>>()
+    static void main() {
+        new BreadthFirstSearch<TwoPhaseMove<Integer>, ThreeJugsState>()
                 .solveAndPrintSolution(new ThreeJugsState());
     }
 

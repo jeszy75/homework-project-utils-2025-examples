@@ -7,7 +7,7 @@ import game.console.Game;
  */
 public class ConsoleGame {
 
-    public static void main(String[] args) {
+    static void main() {
         var state = new NimState(10, 3);
         var game = new Game<>(state, Integer::parseInt);
         game.start();

@@ -2,8 +2,11 @@ package games.nim;
 
 import game.State;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
- * Represents the states of the nim variant called the subtraction game. In this
+ * Represents the states of the Nim variant called the subtraction game. In this
  * game, two players remove objects from a pile of objects in alternating
  * turns. On each turn, at least one object must be removed; however, no more
  * than {@code k} objects can be removed ({@code k} is a positive integer). The
@@ -12,7 +15,7 @@ import game.State;
  * @see <a href="https://en.wikipedia.org/wiki/Nim#The_subtraction_game">The
  * subtraction game</a>
  */
-public class NimState implements State<Integer> {
+public class NimState implements State<Integer, NimState> {
 
     private int numberOfObjects;
     private final int limit;
@@ -35,6 +38,17 @@ public class NimState implements State<Integer> {
     }
 
     /**
+     * Creates a deep copy of the specified {@code NimState} object.
+     *
+     * @param other the object to be copied
+     */
+    public NimState(NimState other) {
+        this.numberOfObjects = other.numberOfObjects;
+        this.limit = other.limit;
+        this.player = other.player;
+    }
+
+    /**
      * {@return whether it is allowed to remove the specified number of objects}
      *
      * @param n the number of objects to be removed
@@ -53,6 +67,15 @@ public class NimState implements State<Integer> {
     public void makeMove(Integer n) {
         numberOfObjects -= n;
         player = player.opponent();
+    }
+
+    @Override
+    public Set<Integer> getLegalMoves() {
+        var moves = new HashSet<Integer>();
+        for (var n = 1; n <= limit && n <= numberOfObjects; n++) {
+            moves.add(n);
+        }
+        return moves;
     }
 
     /**
@@ -80,6 +103,11 @@ public class NimState implements State<Integer> {
             return Status.IN_PROGRESS;
         }
         return player == Player.PLAYER_2 ? Status.PLAYER_1_WINS : Status.PLAYER_2_WINS;
+    }
+
+    @Override
+    public NimState copy() {
+        return new NimState(this);
     }
 
     @Override
